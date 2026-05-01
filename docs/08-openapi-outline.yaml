@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info:
+  title: GoodWorld Invoice AI API
+  version: 0.1.0
+servers:
+  - url: http://localhost:4000/v1
+security:
+  - bearerAuth: []
+paths:
+  /invoices:
+    get:
+      summary: List invoices
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 10 }
+        - name: starting_after
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+    post:
+      summary: Create invoice
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      responses:
+        '201': { description: Created }
+  /purchase_orders:
+    get: { summary: List purchase orders, responses: { '200': { description: OK } } }
+    post: { summary: Create purchase order, responses: { '201': { description: Created } } }
+  /sales_orders:
+    get: { summary: List sales orders, responses: { '200': { description: OK } } }
+    post: { summary: Create sales order, responses: { '201': { description: Created } } }
+  /attendance_records:
+    get: { summary: List attendance records, responses: { '200': { description: OK } } }
+    post: { summary: Create attendance record, responses: { '201': { description: Created } } }
+  /ai/threads:
+    post: { summary: Create AI thread, responses: { '201': { description: Created } } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

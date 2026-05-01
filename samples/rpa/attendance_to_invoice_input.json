@@ -1,0 +1,10 @@
+{
+  "customerName": "株式会社サンプル",
+  "period": "2026-04",
+  "workerName": "山田 太郎",
+  "hourlyRate": 5000,
+  "entries": [
+    { "date": "2026-04-01", "hours": 8 },
+    { "date": "2026-04-02", "hours": 7.5 }
+  ]
+}

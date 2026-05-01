@@ -1,0 +1,18 @@
+erDiagram
+  tenants ||--o{ users : has
+  tenants ||--o{ customers : has
+  tenants ||--o{ invoices : has
+  invoices ||--o{ invoice_items : has
+  customers ||--o{ invoices : billed_to
+  tenants ||--o{ purchase_orders : has
+  tenants ||--o{ sales_orders : has
+  tenants ||--o{ attendance_records : has
+  users ||--o{ attendance_records : records
+  invoices ||--o{ payments : paid_by
+  tenants ||--o{ approvals : has
+  tenants ||--o{ audit_logs : has
+  tenants ||--o{ api_keys : has
+  tenants ||--o{ webhook_endpoints : has
+  tenants ||--o{ events : emits
+  tenants ||--o{ ai_threads : has
+  ai_threads ||--o{ ai_messages : has

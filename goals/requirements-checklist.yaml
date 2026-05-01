@@ -1,0 +1,141 @@
+project: GoodWorld Invoice AI
+version: 0.4-rpa-goal-loop
+completion_policy:
+  mode: continue_until_requirements_satisfied
+  required_checks:
+    - docs_read
+    - db_schema_updated
+    - api_implemented
+    - ui_implemented
+    - tests_added
+    - typecheck_passed
+    - audit_log_supported
+    - dry_run_supported
+requirements:
+  - id: CORE-001
+    title: Stripe-style API base
+    priority: must
+    done: false
+    acceptance:
+      - /v1 endpoints exist
+      - resource objects include id, object, created, metadata
+      - errors use error object
+  - id: CORE-002
+    title: Idempotency for POST APIs
+    priority: must
+    done: false
+    acceptance:
+      - Idempotency-Key header is accepted
+      - duplicate requests return stored response
+  - id: DOC-001
+    title: Invoice generation
+    priority: must
+    done: false
+    acceptance:
+      - invoice can be created from order or attendance
+      - PDF preview exists
+      - approval before send
+  - id: DOC-002
+    title: Estimate generation
+    priority: must
+    done: false
+    acceptance:
+      - estimate can be generated from customer/project/service
+      - email preview exists
+  - id: DOC-003
+    title: Order document generation
+    priority: must
+    done: false
+    acceptance:
+      - purchase order and sales order document models exist
+      - order can be converted to invoice
+  - id: MAIL-001
+    title: Email generation
+    priority: must
+    done: false
+    acceptance:
+      - invoice delivery email can be generated
+      - reminder email can be generated
+      - email is not sent without approval
+  - id: RPA-001
+    title: Automation job model and API
+    priority: must
+    done: false
+    acceptance:
+      - automation_jobs table exists
+      - create/list/detail/preview/approve/run APIs exist
+  - id: RPA-002
+    title: RPA dry-run
+    priority: must
+    done: false
+    acceptance:
+      - rpa_runs table exists
+      - dry-run logs actions
+      - no external irreversible action is executed
+  - id: RPA-003
+    title: Playwright RPA adapter
+    priority: should
+    done: false
+    acceptance:
+      - adapter interface exists
+      - sample browser automation script exists
+  - id: REC-001
+    title: Recurring creation
+    priority: must
+    done: false
+    acceptance:
+      - recurring_rules table exists
+      - monthly invoice generation rule can be created
+      - next_run_at is calculated
+  - id: ATT-001
+    title: Attendance to invoice
+    priority: must
+    done: false
+    acceptance:
+      - attendance entries can be summarized
+      - invoice line items are generated
+  - id: YAYOI-001
+    title: Yayoi CSV export
+    priority: must
+    done: false
+    acceptance:
+      - 25/27 columns supported
+      - generated CSV has tests
+  - id: UI-001
+    title: RPA screens
+    priority: must
+    done: false
+    acceptance:
+      - automation dashboard exists
+      - job detail exists
+      - preview/approval screens exist
+  - id: GOAL-001
+    title: Goal progress mechanism
+    priority: must
+    done: false
+    acceptance:
+      - progress log exists
+      - checklist can be updated by Codex
+      - final summary can be generated
+
+screen_reference_requirements:
+  - id: UI_REF_001
+    title: "Screen image assets are stored under docs/assets/screens"
+    status: pending
+    acceptance:
+      - "01-invoice-dashboard-collage.png exists"
+      - "02-order-attendance-dashboard.png exists"
+      - "03-ai-assistant-dashboard.png exists"
+  - id: UI_REF_002
+    title: "Agent can understand screen content from docs"
+    status: pending
+    acceptance:
+      - "docs/17-screen-image-reference.md exists"
+      - "docs/assets/annotations/screen-manifest.json exists"
+      - "AGENTS.md instructs Codex to read the screen reference before UI work"
+  - id: UI_REF_003
+    title: "Visual regression tests are prepared"
+    status: pending
+    acceptance:
+      - "tests/visual/screen-reference.spec.ts exists"
+      - "The test includes dashboard, invoices, orders, attendance, AI assistant screenshots"

@@ -1,0 +1,69 @@
+{
+  "screens": [
+    {
+      "id": "screen_invoice_dashboard_collage",
+      "file": "docs/assets/screens/01-invoice-dashboard-collage.png",
+      "purpose": "請求書SaaSの基本画面セット。ダッシュボード、請求書一覧、請求書作成、承認フロー、取引先、レポート、モバイル表示を1枚に集約した参照画像。",
+      "must_implement": [
+        "左サイドバー: ダッシュボード、請求書、見積書、取引先、入金管理、承認フロー、送付履歴、受取請求書、レポート、設定、ヘルプ",
+        "KPIカード: 今月の請求額、未入金額、入金予定額、承認待ち、期限超過",
+        "請求額推移チャート: 請求額と入金額の月次比較",
+        "期限超過請求書カード: 取引先、請求番号、日付、金額、超過日数",
+        "請求書一覧テーブル: 請求書番号、取引先、請求日、支払期限、金額、ステータス、入金状況、送付状況、操作",
+        "請求書作成画面: 取引先、請求日、支払期限、請求番号、件名、明細、税率、小計、消費税、合計、AIチェック結果",
+        "承認フロー画面: 承認待ち、承認済み、差戻し、承認/差戻しボタン",
+        "取引先一覧: 取引先名、担当者、メール、締日、支払条件、操作",
+        "モバイル表示: KPIカードと主要メニューを縦積み"
+      ],
+      "visual_rules": [
+        "light background, white cards, soft shadow, rounded corners",
+        "primary color blue, success green, warning orange, danger red",
+        "table density must remain readable on 1440px width",
+        "mobile dashboard must prioritize KPI and approval/notification actions"
+      ]
+    },
+    {
+      "id": "screen_order_attendance_dashboard",
+      "file": "docs/assets/screens/02-order-attendance-dashboard.png",
+      "purpose": "注文書と出勤情報を追加した統合業務ダッシュボード。請求書、注文書、出勤、スケジュール、承認待ちを同一業務線で見せる。",
+      "must_implement": [
+        "サイドバーに注文書と出勤情報を追加し、新機能バッジを表示",
+        "クイックアクション: 請求書作成、見積書作成、注文書作成、取引先登録、出勤打刻、ファイル読込",
+        "注文書サマリー: 件数、金額、承認待ち件数",
+        "注文書一覧: 注文書番号、取引先、注文日、金額、ステータス",
+        "受注注文書一覧: 受注番号、取引先、注文日、金額、ステータス",
+        "出勤情報カード: 今月出勤率、出勤日数、遅刻回数、休暇日数、未承認件数",
+        "出勤状況一覧: 日付、出勤時刻、退勤時刻、合計時間、ステータス",
+        "出勤カレンダー: 出勤、遅刻、早退、休暇、欠勤、未申請を色付きドットで表現",
+        "承認フロー待ち: 請求書、注文書、出勤申請を同じ承認一覧で扱う"
+      ],
+      "visual_rules": [
+        "order documents use orange/purple accents but keep blue as global primary",
+        "attendance indicators should be compact and calendar-oriented",
+        "quick actions should appear above operational lists",
+        "approval status chips must be visually consistent across invoice, order, attendance"
+      ]
+    },
+    {
+      "id": "screen_ai_assistant_dashboard",
+      "file": "docs/assets/screens/03-ai-assistant-dashboard.png",
+      "purpose": "Wix風のAIチャットボットを右側パネルとして追加した完成形。ユーザーが自然言語で請求書・注文書・見積書・メール・出勤連携を操作できる。",
+      "must_implement": [
+        "右側固定AIアシスタントパネル: ヘッダー、会話履歴、候補質問、入力欄、送信ボタン",
+        "上部AIに相談ボタン: パネルの開閉トリガー",
+        "AIチャットで未入金請求書の問い合わせに回答",
+        "AIチャットで請求書作成、注文書作成、見積書作成、出勤情報から請求書作成を提案",
+        "AI生成カード: プレビュー、承認依頼、RPA dry-runへの導線",
+        "安全制御: 外部送信・弥生CSV確定・RPA実行は承認後のみ",
+        "おすすめ質問チップ: 請求書作成、注文書作成、未入金確認、出勤情報集計",
+        "AIチェック完了状態と問題検出状態をUI上で分ける"
+      ],
+      "visual_rules": [
+        "AI panel should feel like an assistant drawer, not a separate page",
+        "AI action buttons must be primary blue but destructive/external actions require confirmation",
+        "messages from assistant and user must be visually distinct",
+        "agent should reuse document generation APIs rather than hardcoding UI behavior"
+      ]
+    }
+  ]
+}

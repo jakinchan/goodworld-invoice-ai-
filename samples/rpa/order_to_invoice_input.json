@@ -1,0 +1,7 @@
+{
+  "orderNo": "PO-2026-0001",
+  "customerName": "株式会社ABC",
+  "items": [
+    { "name": "システム開発一式", "quantity": 1, "unitPrice": 500000, "taxRate": 0.1 }
+  ]
+}
