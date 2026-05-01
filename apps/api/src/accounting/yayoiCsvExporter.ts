@@ -39,6 +39,39 @@ function truncate(value: string | undefined, max: number): string {
   return Array.from(value).slice(0, max).join('');
 }
 
+export function countCsvColumns(line: string): number {
+  let count = 1;
+  let quoted = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    const next = line[index + 1];
+
+    if (char === '"' && quoted && next === '"') {
+      index += 1;
+      continue;
+    }
+
+    if (char === '"') {
+      quoted = !quoted;
+      continue;
+    }
+
+    if (char === ',' && !quoted) {
+      count += 1;
+    }
+  }
+
+  return count;
+}
+
+export function validateYayoiColumnCount(line: string, columns: 25 | 27): void {
+  const actual = countCsvColumns(line);
+  if (actual !== columns) {
+    throw new Error(`Yayoi CSV column count mismatch: expected ${columns}, got ${actual}`);
+  }
+}
+
 export function validateYayoiJournalRow(row: YayoiJournalRow): string[] {
   const errors: string[] = [];
   if (row.debitAmount !== row.creditAmount) errors.push('借方金額と貸方金額が一致していません');
@@ -82,7 +115,9 @@ export function toYayoiCsvRow(row: YayoiJournalRow, columns: 25 | 27 = 27): stri
   if (columns === 27) {
     values.push(truncate(row.debitPartnerName, 15), truncate(row.creditPartnerName, 15));
   }
-  return values.map(escapeCsv).join(',');
+  const line = values.map(escapeCsv).join(',');
+  validateYayoiColumnCount(line, columns);
+  return line;
 }
 
 export function exportYayoiCsv(rows: YayoiJournalRow[], columns: 25 | 27 = 27): string {

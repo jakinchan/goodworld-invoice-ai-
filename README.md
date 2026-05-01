@@ -29,7 +29,7 @@ Stripe API design styleを参考にした、請求書・注文書・出勤情報
 ## Codex CLIでの開始例
 
 ```bash
-cd goodworld-invoice-ai-template
+cd goodworld-invoice-ai
 codex "AGENTS.md と docs を読んで、Next.js + API + Prisma の最小実装を作成してください。まず請求書一覧、注文書一覧、出勤情報一覧、AIチャットボットの画面を実装してください。"
 ```
 
@@ -64,7 +64,7 @@ codex "prompts/codex-cli-yayoi-accounting-prompt.md を読んで、弥生会計�
 ## RPA + Goal Loop 版のCodex実行
 
 ```bash
-cd goodworld-invoice-ai-template
+cd goodworld-invoice-ai
 codex "prompts/codex-cli-rpa-goal-loop-prompt.md を読んで、要件チェックリストを満たすまで、RPA・自動生成・定期作成・Goal進捗機能を実装してください。外部送信はdry-runとpreviewまでにしてください。"
 ```
 

@@ -1,5 +1,5 @@
 {
-  "name": "goodworld-invoice-ai-template",
+  "name": "goodworld-invoice-ai",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -11,8 +11,12 @@
     "dev:api": "npm --workspace apps/api run dev",
     "typecheck": "npm --workspaces run typecheck",
     "lint": "npm --workspace apps/web run lint",
+    "test": "npm --workspace apps/api test",
     "db:up": "docker compose -f infra/docker/docker-compose.yml up -d",
     "goal:status": "node scripts/goal-status.js",
-    "rpa:dry-run": "node scripts/rpa-dry-run.js"
+    "rpa:dry-run": "node scripts/rpa-dry-run.js",
+    "setup:windows": "scripts\\windows\\install-libraries.bat",
+    "release:windows": "scripts\\windows\\build-release-restart.bat",
+    "restart:windows": "scripts\\windows\\restart-servers.bat"
   }
 }

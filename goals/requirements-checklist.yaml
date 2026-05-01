@@ -1,141 +1,523 @@
 project: GoodWorld Invoice AI
-version: 0.4-rpa-goal-loop
+version: 0.5-root-inventory-goals
+last_inventory_date: "2026-05-01"
 completion_policy:
-  mode: continue_until_requirements_satisfied
+  mode: continue_until_must_requirements_satisfied
   required_checks:
     - docs_read
     - db_schema_updated
     - api_implemented
     - ui_implemented
     - tests_added
+    - lint_passed
     - typecheck_passed
+    - unit_tests_passed
     - audit_log_supported
+    - preview_approval_supported
     - dry_run_supported
+source_documents:
+  - AGENTS.md
+  - README.md
+  - docs/01-requirements.md
+  - docs/02-screens.md
+  - docs/08-openapi-outline.yaml
+  - docs/13-goal-loop-agent.md
+  - docs/14-rpa-requirements.md
+  - docs/16-rpa-screens-and-flow.md
+  - docs/17-screen-image-reference.md
+  - docs/assets/annotations/screen-manifest.json
+root_inventory:
+  directories:
+    - apps
+    - db
+    - docs
+    - goals
+    - infra
+    - mail
+    - packages
+    - prompts
+    - rpa
+    - samples
+    - scripts
+    - skills
+    - tests
+  files:
+    - .env.example
+    - AGENTS.md
+    - package.json
+    - README.md
 requirements:
+  - id: GOAL-001
+    title: Goal progress mechanism
+    priority: must
+    done: true
+    evidence:
+      - goals/requirements-checklist.yaml exists and is updated from root inventory
+      - goals/progress-log.md exists
+      - scripts/goal-status.js can report checklist status
+    acceptance:
+      - progress log exists
+      - checklist can be updated by Codex
+      - final status summary can be generated
+
+  - id: DOCS-001
+    title: Required project documents are readable
+    priority: must
+    done: true
+    evidence:
+      - AGENTS.md read with UTF-8 encoding
+      - docs/01-requirements.md read
+      - docs/13-goal-loop-agent.md read
+      - docs/14-rpa-requirements.md read
+      - docs/17-screen-image-reference.md read
+    acceptance:
+      - product principle is documented
+      - first build scope is documented
+      - goal loop rules are documented
+      - RPA safety rules are documented
+      - screen reference rules are documented
+
+  - id: DB-001
+    title: Core database schema exists
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines tenants, users, customers, invoices, orders, attendance, approvals, documents, audit_logs, api_keys, webhook_endpoints, events, idempotency_keys, AI thread tables
+      - db/seed.sql contains demo tenant, users, customer, invoice, and invoice item data
+    acceptance:
+      - DB migration SQL exists
+      - major resources have tables
+      - audit log table exists
+      - seed data exists for local display
+
+  - id: DB-002
+    title: Normalize migration quality
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql now has one canonical idempotency_keys table definition
+      - RPA extension tables use tenant_id REFERENCES tenants(id)
+      - RPA extension tables include object, created_at, and updated_at fields where applicable
+      - duplicate idempotency_keys table definition was removed
+    acceptance:
+      - idempotency_keys has one canonical definition
+      - RPA extension tables use tenant foreign keys consistently
+      - created and updated timestamp naming is consistent with API response mapping
+      - migration can be applied cleanly to a fresh PostgreSQL database
+
   - id: CORE-001
     title: Stripe-style API base
     priority: must
-    done: false
+    done: true
+    evidence:
+      - apps/api/src/index.ts exposes /v1 resources for invoices, purchase orders, sales orders, attendance records, approvals, API keys, webhooks, audit logs, events, automation jobs, generations, recurring rules, and RPA runs
+      - resource responses include id, object, created, updated, and metadata
+      - Stripe-style list and error responses are covered by apps/api/src/index.test.ts
+      - docs/08-openapi-outline.yaml was updated to reflect implemented routes and response conventions
     acceptance:
-      - /v1 endpoints exist
-      - resource objects include id, object, created, metadata
-      - errors use error object
+      - /v1 endpoints exist for major resources
+      - resource objects include id, object, created, updated, metadata
+      - errors use a Stripe-style error object
+      - list endpoints return object=list, data, has_more, and url
+
   - id: CORE-002
     title: Idempotency for POST APIs
     priority: must
-    done: false
+    done: true
+    evidence:
+      - db/schema.sql defines idempotency storage
+      - apps/api/src/index.ts accepts Idempotency-Key on create/action POST routes
+      - apps/api/src/index.test.ts covers replayed responses and conflicting parameter reuse
+      - audit logs store idempotency_key for important actions
     acceptance:
-      - Idempotency-Key header is accepted
-      - duplicate requests return stored response
-  - id: DOC-001
-    title: Invoice generation
+      - Idempotency-Key header is accepted by all create/update/action POST APIs
+      - duplicate requests return the stored response
+      - conflicting duplicate payloads return an idempotency error
+      - audit log stores idempotency_key for important actions
+
+  - id: CORE-003
+    title: Cursor pagination
     priority: must
-    done: false
+    done: true
+    evidence:
+      - apps/api/src/index.ts implements limit, starting_after, ending_before, stable ordering, and has_more
+      - apps/api/src/index.test.ts covers cursor pagination behavior
+      - docs/08-openapi-outline.yaml documents cursor parameters
+    acceptance:
+      - list APIs accept limit, starting_after, and ending_before where appropriate
+      - list APIs return has_more
+      - ordering is stable by created timestamp and id
+
+  - id: INV-001
+    title: Invoice list/detail/create
+    priority: must
+    done: true
+    evidence:
+      - apps/api/src/index.ts implements list/detail/create for /v1/invoices with idempotent create
+      - apps/web/src/app/invoices/page.tsx implements the invoice list with mock data
+      - apps/web/src/app/invoices/[id]/page.tsx implements invoice detail with line items, approval state, send control, and payment state
+      - apps/web/src/app/invoices/new/page.tsx implements manual/order/attendance source selection and preview-first create flow
+    acceptance:
+      - invoice list screen exists with mock data
+      - invoice detail screen exists with line items, approval state, send history, and payment state
+      - invoice create screen supports manual, order, and attendance sources
+      - create API accepts Idempotency-Key
+      - UI and API field names match the API spec
+
+  - id: PO-001
+    title: Purchase order list/detail/create
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines purchase_orders
+      - apps/api/src/index.ts implements list/detail/create for /v1/purchase_orders with cursor pagination and idempotency
+      - apps/web/src/app/purchase-orders/page.tsx implements the purchase order list
+      - apps/web/src/app/purchase-orders/[id]/page.tsx implements purchase order detail
+      - apps/web/src/app/purchase-orders/new/page.tsx implements purchase order create
+    acceptance:
+      - purchase order list screen exists
+      - purchase order detail screen exists
+      - purchase order create screen exists
+      - purchase order API supports list/detail/create with cursor pagination and idempotency
+
+  - id: SO-001
+    title: Sales order list/detail/create
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines sales_orders
+      - apps/api/src/index.ts implements list/detail/create for /v1/sales_orders with cursor pagination and idempotency
+      - apps/web/src/app/sales-orders/page.tsx implements the sales order list
+      - apps/web/src/app/sales-orders/[id]/page.tsx implements sales order detail with invoice draft conversion action
+      - apps/web/src/app/sales-orders/new/page.tsx implements sales order create with preview-first conversion settings
+    acceptance:
+      - sales order list screen exists
+      - sales order detail screen exists
+      - sales order create screen exists
+      - sales order can be converted to an invoice draft through preview and approval
+
+  - id: ATT-001
+    title: Attendance list/detail/import and invoice conversion
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines attendance_records
+      - apps/api/src/index.ts implements list/detail/create for /v1/attendance_records with cursor pagination and idempotency
+      - apps/web/src/app/attendance/page.tsx implements attendance list, KPI summary, and attendance calendar
+      - apps/web/src/app/attendance/[id]/page.tsx implements attendance detail with approval and invoice conversion action
+      - apps/web/src/app/attendance/import/page.tsx implements CSV import preview and validation UI
+      - apps/web/src/app/invoices/new/page.tsx includes attendance-derived invoice line items
+    acceptance:
+      - attendance list screen exists
+      - attendance detail screen exists
+      - attendance CSV import preview exists
+      - attendance entries can be summarized by worker, customer, project, and month
+      - invoice line items are generated from approved attendance records
+
+  - id: APP-001
+    title: Approval queue
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines approvals
+      - apps/api/src/index.ts implements approval list/create/detail plus approve and reject actions
+      - apps/api/src/index.test.ts covers confirm-required approve/reject behavior and audit log writes
+      - apps/web/src/app/approvals/page.tsx implements a shared approval queue for invoices, orders, attendance, document generation, email generation, accounting export, and RPA dry-run review
+      - apps/web/src/app/components.tsx provides explicit confirmation checkbox approval controls
+      - tests/visual/screen-reference.spec.ts includes the approval queue screenshot test
+    acceptance:
+      - approval queue screen exists
+      - invoice, order, attendance, document generation, email generation, accounting export, and RPA approvals share one queue
+      - approve and reject actions require an explicit confirmation step
+      - actions write append-only audit logs
+
+  - id: AI-001
+    title: AI Assistant panel
+    priority: must
+    done: true
+    evidence:
+      - docs/17-screen-image-reference.md defines the right-side AI assistant drawer
+      - apps/web/src/app/components.tsx implements the right-side AI assistant drawer
+      - assistant drawer searches mock unpaid, overdue, and approval-pending work from invoices and the shared approval queue
+      - assistant drawer provides draft and preview navigation while showing guardrails that block send, approve, delete, CSV finalization, and RPA final submit
+      - tests/visual/screen-reference.spec.ts covers the AI assistant drawer screenshot
+    acceptance:
+      - right-side assistant drawer exists
+      - assistant can search unpaid, overdue, and approval-pending work from mock data
+      - assistant can create drafts and previews
+      - assistant cannot send, approve, delete, finalize CSV, or run RPA without human confirmation
+
+  - id: AUTH-001
+    title: API key management
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines api_keys
+      - apps/api/src/index.ts implements /v1/api_keys list/create/detail and revoke
+      - apps/api/src/index.test.ts verifies API key creation returns a prefix without exposing key_hash and revoke requires confirmation
+      - apps/web/src/app/api-keys/page.tsx implements API key list/create/revoke management UI
+      - apps/web/src/app/data.ts displays key prefixes and scopes only
+    acceptance:
+      - API key list/create/revoke APIs exist
+      - API key management screen exists
+      - keys are stored as hashes and only prefixes are displayed
+      - audit logs are written for key creation and revocation
+
+  - id: WEBHOOK-001
+    title: Webhook endpoint management and signing
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines webhook_endpoints and events
+      - apps/api/src/index.ts implements webhook endpoint list/create/detail/update/delete and signed test delivery
+      - apps/api/src/index.test.ts verifies webhook payload signing and verification
+      - apps/web/src/app/webhooks/page.tsx implements endpoint management and signed delivery contract UI
+    acceptance:
+      - webhook endpoint list/create/update/delete APIs exist
+      - webhook endpoint management screen exists
+      - delivery payloads are signed
+      - inbound or test verification assumes signature validation
+
+  - id: AUDIT-001
+    title: Audit log viewer
+    priority: must
+    done: true
+    evidence:
+      - db/schema.sql defines audit_logs
+      - apps/api/src/index.ts implements /v1/audit_logs list/detail with cursor pagination and action, target_object, and actor_id filters
+      - apps/api/src/index.test.ts verifies audit log filtering
+      - apps/web/src/app/audit-logs/page.tsx implements the audit log viewer screen
+      - apps/web/src/app/data.ts provides mock append-only audit history for local display
+    acceptance:
+      - audit log viewer screen exists
+      - list API supports cursor pagination and filters
+      - audit logs are append-only
+      - important actions write audit entries
+
+  - id: DOC-001
+    title: Invoice generation with preview
+    priority: must
+    done: true
+    evidence:
+      - apps/api/src/automation/documentGenerator.ts can produce a draft object
+      - apps/api/src/index.ts exposes document_generations create/list/detail as idempotent preview resources
+      - apps/api/src/index.test.ts verifies generated document drafts stay in draft preview status
+      - apps/web/src/app/automation/previews/page.tsx shows invoice PDF preview before approval
+      - apps/web/src/app/approvals/page.tsx requires human approval before invoice delivery
     acceptance:
       - invoice can be created from order or attendance
-      - PDF preview exists
-      - approval before send
+      - PDF preview exists before approval
+      - approval is required before send
+      - generated document writes event and audit log records
+
   - id: DOC-002
-    title: Estimate generation
+    title: Estimate generation with email preview
     priority: must
-    done: false
+    done: true
+    evidence:
+      - document generator supports estimate document type
+      - apps/api/src/automation/documentGenerator.ts supports estimate document drafts
+      - apps/api/src/automation/emailGenerator.ts generates approval-required Japanese business email drafts
+      - apps/web/src/app/automation/previews/page.tsx shows estimate and email previews before approval
     acceptance:
-      - estimate can be generated from customer/project/service
+      - estimate can be generated from customer, project, and service data
       - email preview exists
+      - estimate conversion to order or invoice remains a preview until approved
+
   - id: DOC-003
     title: Order document generation
     priority: must
-    done: false
+    done: true
+    evidence:
+      - document generator supports purchase_order and sales_order document types
+      - apps/api/src/automation/documentGenerator.ts supports purchase_order and sales_order document drafts
+      - apps/api/src/index.ts exposes document generation preview resources with idempotency and audit/event writes
+      - apps/web/src/app/automation/previews/page.tsx shows purchase/sales order document preview flow
     acceptance:
       - purchase order and sales order document models exist
-      - order can be converted to invoice
+      - order document preview exists
+      - order can be converted to invoice through preview and approval
+
   - id: MAIL-001
-    title: Email generation
+    title: Email generation without automatic send
     priority: must
-    done: false
+    done: true
+    evidence:
+      - apps/api/src/automation/emailGenerator.ts generates Japanese business email drafts
+      - mail/templates contains invoice and estimate delivery templates
+      - apps/api/src/index.test.ts verifies generated emails are draft previews and require approval
+      - apps/web/src/app/automation/previews/page.tsx shows email preview before approval
+      - apps/web/src/app/components.tsx AI Assistant guardrails block external email send
     acceptance:
       - invoice delivery email can be generated
       - reminder email can be generated
+      - email preview is visible before approval
       - email is not sent without approval
+
   - id: RPA-001
     title: Automation job model and API
     priority: must
-    done: false
+    done: true
+    evidence:
+      - db/schema.sql defines automation_jobs
+      - apps/api/src/automation/types.ts defines AutomationJob
+      - apps/api/src/index.ts exposes create/list/detail/preview/approve/run/cancel automation job routes
+      - apps/api/src/index.test.ts covers confirmation-required approval and approval-required run behavior
+      - automation job actions write event and audit log records
     acceptance:
       - automation_jobs table exists
-      - create/list/detail/preview/approve/run APIs exist
+      - create/list/detail/preview/approve/run/cancel APIs exist
+      - run API blocks final execution unless approval state allows it
+      - event and audit log records are written
+
   - id: RPA-002
     title: RPA dry-run
     priority: must
-    done: false
+    done: true
+    evidence:
+      - db/schema.sql defines rpa_runs
+      - scripts/rpa-dry-run.js prints a sample dry-run plan
+      - rpa/playwright-sample.ts exposes runPlaywrightDryRun
+      - apps/api/src/index.ts creates rpa_runs when approved dry-run automation jobs run
+      - apps/api/src/index.test.ts verifies dry-run run creation and mode
+      - apps/web/src/app/automation/runs/page.tsx displays dry-run logs and planned actions
     acceptance:
       - rpa_runs table exists
-      - dry-run logs actions
+      - dry-run logs planned actions
       - no external irreversible action is executed
+      - dry-run results are visible in UI and API
+
   - id: RPA-003
     title: Playwright RPA adapter
     priority: should
     done: false
+    evidence:
+      - rpa/playwright-sample.ts contains a sample Playwright-assisted runner
     acceptance:
-      - adapter interface exists
-      - sample browser automation script exists
+      - adapter interface exists in shared API code
+      - selector misses stop execution without guessing
+      - final submit requires confirmFinalSubmit true
+      - tests cover dry-run and final submit blocking behavior
+
   - id: REC-001
     title: Recurring creation
     priority: must
-    done: false
+    done: true
+    evidence:
+      - db/schema.sql defines recurring_rules
+      - apps/api/src/automation/recurringRule.ts calculates monthly next_run_at
+      - apps/api/src/index.ts exposes /v1/recurring_rules list/create/detail with idempotency
+      - apps/api/src/index.test.ts verifies next_run_at calculation and recurring rule creation
+      - apps/web/src/app/recurring/page.tsx implements the recurring rule screen and preview-job scheduler action
     acceptance:
       - recurring_rules table exists
       - monthly invoice generation rule can be created
       - next_run_at is calculated
-  - id: ATT-001
-    title: Attendance to invoice
-    priority: must
-    done: false
-    acceptance:
-      - attendance entries can be summarized
-      - invoice line items are generated
+      - recurring rule screen exists
+      - scheduler creates preview jobs rather than finalizing output
+
   - id: YAYOI-001
     title: Yayoi CSV export
     priority: must
-    done: false
+    done: true
+    evidence:
+      - apps/api/src/accounting/yayoiCsvExporter.ts supports 25 and 27 column rows
+      - samples/yayoi/yayoi_journal_27_sample.csv exists
+      - apps/api/src/accounting/yayoiCsvExporter.ts validates 25/27-column counts
+      - apps/api/src/index.ts exposes approval-required accounting_exports preview resources
+      - apps/api/src/index.test.ts verifies 25/27-column validation and accounting export approval-required status
+      - apps/web/src/app/accounting/yayoi/page.tsx implements mapping confirmation and human approval UI
     acceptance:
-      - 25/27 columns supported
+      - 25 and 27 columns are validated
       - generated CSV has tests
+      - mapping screen requires user-confirmed account, sub-account, tax category, and department
+      - accounting export requires human approval
+      - accounting_export.* event and audit log records are written
+
   - id: UI-001
+    title: First build SaaS shell and dashboard
+    priority: must
+    done: true
+    evidence:
+      - apps/web/src/app/layout.tsx and apps/web/src/app/globals.css define the SaaS shell and shared styling
+      - apps/web/src/app/components.tsx implements left navigation, KPI cards, tables, status chips, approval actions, quick actions, and right-side AI assistant drawer
+      - apps/web/src/app/dashboard/page.tsx implements the main dashboard with mock data
+      - npm --workspace apps/web run build generated dashboard, invoices, orders, attendance, and detail/create routes
+    acceptance:
+      - dashboard exists with left navigation
+      - KPI cards are visible with mock data
+      - tables, status chips, approval actions, and right-side AI assistant drawer are implemented
+      - page reflects docs/17-screen-image-reference.md without copying screenshots as static app content
+
+  - id: UI-002
     title: RPA screens
     priority: must
-    done: false
+    done: true
+    evidence:
+      - docs/16-rpa-screens-and-flow.md defines RPA screens
+      - apps/web/src/app/automation/page.tsx implements the automation dashboard
+      - apps/web/src/app/automation/jobs/[id]/page.tsx implements job detail with preview and approval controls
+      - apps/web/src/app/automation/runs/page.tsx implements RPA run logs
+      - apps/web/src/app/goals/page.tsx implements Goal progress
+      - tests/visual/screen-reference.spec.ts includes automation, RPA runs, and Yayoi export screenshot tests
     acceptance:
       - automation dashboard exists
       - job detail exists
-      - preview/approval screens exist
-  - id: GOAL-001
-    title: Goal progress mechanism
+      - preview and approval screens exist
+      - RPA run log screen exists
+      - Goal progress screen exists
+
+  - id: TEST-001
+    title: Verification scripts and tests
     priority: must
-    done: false
+    done: true
+    evidence:
+      - package.json has lint, typecheck, test, goal:status, and rpa:dry-run scripts
+      - apps/api/package.json runs tsx --test src/index.test.ts
+      - apps/api/src/index.test.ts covers API list, error, idempotency, audit log, and automation safety behavior
+      - tests/visual/screen-reference.spec.ts covers dashboard, invoices, orders, attendance, approval queue, API keys, webhooks, audit logs, automation, RPA runs, Yayoi export, and AI assistant screenshots
+      - npm run lint, npm run typecheck, and npm test pass
     acceptance:
-      - progress log exists
-      - checklist can be updated by Codex
-      - final summary can be generated
+      - npm run lint passes
+      - npm run typecheck passes
+      - npm test passes
+      - API unit tests exist
+      - visual tests cover dashboard, invoices, orders, attendance, and AI assistant drawer
 
 screen_reference_requirements:
   - id: UI_REF_001
-    title: "Screen image assets are stored under docs/assets/screens"
-    status: pending
+    title: Screen image assets are stored under docs/assets/screens
+    priority: must
+    done: true
+    evidence:
+      - docs/assets/screens/01-invoice-dashboard-collage.png exists
+      - docs/assets/screens/02-order-attendance-dashboard.png exists
+      - docs/assets/screens/03-ai-assistant-dashboard.png exists
     acceptance:
-      - "01-invoice-dashboard-collage.png exists"
-      - "02-order-attendance-dashboard.png exists"
-      - "03-ai-assistant-dashboard.png exists"
+      - 01-invoice-dashboard-collage.png exists
+      - 02-order-attendance-dashboard.png exists
+      - 03-ai-assistant-dashboard.png exists
+
   - id: UI_REF_002
-    title: "Agent can understand screen content from docs"
-    status: pending
+    title: Agent can understand screen content from docs
+    priority: must
+    done: true
+    evidence:
+      - docs/17-screen-image-reference.md exists
+      - docs/assets/annotations/screen-manifest.json exists
+      - AGENTS.md instructs Codex to read the screen reference before UI work
     acceptance:
-      - "docs/17-screen-image-reference.md exists"
-      - "docs/assets/annotations/screen-manifest.json exists"
-      - "AGENTS.md instructs Codex to read the screen reference before UI work"
+      - docs/17-screen-image-reference.md exists
+      - docs/assets/annotations/screen-manifest.json exists
+      - AGENTS.md instructs Codex to read the screen reference before UI work
+
   - id: UI_REF_003
-    title: "Visual regression tests are prepared"
-    status: pending
+    title: Visual regression tests are prepared
+    priority: must
+    done: true
+    evidence:
+      - tests/visual/screen-reference.spec.ts exists
+      - test file includes dashboard, invoices, orders, attendance, and AI assistant screenshots
     acceptance:
-      - "tests/visual/screen-reference.spec.ts exists"
-      - "The test includes dashboard, invoices, orders, attendance, AI assistant screenshots"
+      - tests/visual/screen-reference.spec.ts exists
+      - the test includes dashboard, invoices, orders, attendance, and AI assistant screenshots

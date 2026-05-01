@@ -272,7 +272,7 @@ CREATE TABLE events (
 CREATE TABLE idempotency_keys (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
   tenant_id text NOT NULL REFERENCES tenants(id),
-  api_key_id text,
+  api_key_id text NOT NULL DEFAULT '',
   idempotency_key text NOT NULL,
   method text NOT NULL,
   path text NOT NULL,
@@ -437,111 +437,111 @@ CREATE INDEX idx_accounting_exports_tenant_period ON accounting_exports(tenant_i
 -- RPA / Goal Loop / Recurring Creation Extension
 -- =========================================================
 
-create table if not exists automation_jobs (
-  id text primary key,
-  tenant_id text not null,
-  type text not null,
-  status text not null default 'draft',
-  source_type text not null,
-  source_id text not null,
+CREATE TABLE automation_jobs (
+  id text PRIMARY KEY,
+  object text NOT NULL DEFAULT 'automation_job',
+  tenant_id text NOT NULL REFERENCES tenants(id),
+  type text NOT NULL,
+  status text NOT NULL DEFAULT 'draft',
+  source_type text NOT NULL,
+  source_id text NOT NULL,
   target_type text,
   target_id text,
-  dry_run boolean not null default true,
-  requires_approval boolean not null default true,
+  dry_run boolean NOT NULL DEFAULT true,
+  requires_approval boolean NOT NULL DEFAULT true,
   approved_by text,
   approved_at timestamptz,
   error_code text,
   error_message text,
-  metadata jsonb not null default '{}',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  metadata jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists document_generations (
-  id text primary key,
-  tenant_id text not null,
-  automation_job_id text references automation_jobs(id),
-  document_type text not null,
-  source_type text not null,
-  source_id text not null,
+CREATE TABLE document_generations (
+  id text PRIMARY KEY,
+  object text NOT NULL DEFAULT 'document_generation',
+  tenant_id text NOT NULL REFERENCES tenants(id),
+  automation_job_id text REFERENCES automation_jobs(id),
+  document_type text NOT NULL,
+  source_type text NOT NULL,
+  source_id text NOT NULL,
   template_id text,
-  language text not null default 'ja',
-  status text not null default 'draft',
-  preview_json jsonb not null default '{}',
+  language text NOT NULL DEFAULT 'ja',
+  status text NOT NULL DEFAULT 'draft',
+  preview_json jsonb NOT NULL DEFAULT '{}',
   pdf_file_id text,
-  warnings jsonb not null default '[]',
-  metadata jsonb not null default '{}',
-  created_at timestamptz not null default now()
+  warnings jsonb NOT NULL DEFAULT '[]',
+  metadata jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists email_generations (
-  id text primary key,
-  tenant_id text not null,
-  automation_job_id text references automation_jobs(id),
-  email_type text not null,
-  source_type text not null,
-  source_id text not null,
+CREATE TABLE email_generations (
+  id text PRIMARY KEY,
+  object text NOT NULL DEFAULT 'email_generation',
+  tenant_id text NOT NULL REFERENCES tenants(id),
+  automation_job_id text REFERENCES automation_jobs(id),
+  email_type text NOT NULL,
+  source_type text NOT NULL,
+  source_id text NOT NULL,
   to_email text,
   cc_email text,
-  subject text not null,
-  body text not null,
-  status text not null default 'draft',
+  subject text NOT NULL,
+  body text NOT NULL,
+  status text NOT NULL DEFAULT 'draft',
   sent_at timestamptz,
-  metadata jsonb not null default '{}',
-  created_at timestamptz not null default now()
+  metadata jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists recurring_rules (
-  id text primary key,
-  tenant_id text not null,
-  name text not null,
-  resource_type text not null,
+CREATE TABLE recurring_rules (
+  id text PRIMARY KEY,
+  object text NOT NULL DEFAULT 'recurring_rule',
+  tenant_id text NOT NULL REFERENCES tenants(id),
+  name text NOT NULL,
+  resource_type text NOT NULL,
   source_template_id text,
-  frequency text not null,
+  frequency text NOT NULL,
   day_of_month integer,
   day_of_week integer,
   cron_expression text,
-  timezone text not null default 'Asia/Tokyo',
+  timezone text NOT NULL DEFAULT 'Asia/Tokyo',
   next_run_at timestamptz,
   last_run_at timestamptz,
-  active boolean not null default true,
-  metadata jsonb not null default '{}',
-  created_at timestamptz not null default now()
+  active boolean NOT NULL DEFAULT true,
+  metadata jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists rpa_runs (
-  id text primary key,
-  tenant_id text not null,
-  automation_job_id text references automation_jobs(id),
-  adapter text not null,
-  mode text not null default 'dry_run',
-  status text not null default 'planned',
-  steps jsonb not null default '[]',
-  logs jsonb not null default '[]',
+CREATE TABLE rpa_runs (
+  id text PRIMARY KEY,
+  object text NOT NULL DEFAULT 'rpa_run',
+  tenant_id text NOT NULL REFERENCES tenants(id),
+  automation_job_id text REFERENCES automation_jobs(id),
+  adapter text NOT NULL,
+  mode text NOT NULL DEFAULT 'dry_run',
+  status text NOT NULL DEFAULT 'planned',
+  steps jsonb NOT NULL DEFAULT '[]',
+  logs jsonb NOT NULL DEFAULT '[]',
   error_message text,
   started_at timestamptz,
   finished_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists goal_items (
-  id text primary key,
-  title text not null,
-  priority text not null,
-  status text not null default 'todo',
-  acceptance jsonb not null default '[]',
-  related_files jsonb not null default '[]',
-  test_status text not null default 'unknown',
-  updated_at timestamptz not null default now()
-);
-
-create table if not exists idempotency_keys (
-  id text primary key,
-  tenant_id text not null,
-  endpoint text not null,
-  request_hash text not null,
-  response_status integer not null,
-  response_body jsonb not null,
-  created_at timestamptz not null default now(),
-  unique (tenant_id, endpoint, id)
+CREATE TABLE goal_items (
+  id text PRIMARY KEY,
+  object text NOT NULL DEFAULT 'goal_item',
+  title text NOT NULL,
+  priority text NOT NULL,
+  status text NOT NULL DEFAULT 'todo',
+  acceptance jsonb NOT NULL DEFAULT '[]',
+  related_files jsonb NOT NULL DEFAULT '[]',
+  test_status text NOT NULL DEFAULT 'unknown',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );

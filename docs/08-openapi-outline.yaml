@@ -1,44 +1,339 @@
 openapi: 3.0.3
 info:
   title: GoodWorld Invoice AI API
-  version: 0.1.0
+  version: 0.2.0
 servers:
   - url: http://localhost:4000/v1
 security:
   - bearerAuth: []
 paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+
   /invoices:
     get:
       summary: List invoices
       parameters:
-        - name: limit
-          in: query
-          schema: { type: integer, maximum: 100, default: 10 }
-        - name: starting_after
-          in: query
-          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+        - $ref: '#/components/parameters/Status'
       responses:
-        '200': { description: OK }
+        '200':
+          description: Stripe-style list response
     post:
       summary: Create invoice
       parameters:
-        - name: Idempotency-Key
-          in: header
-          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
-        '201': { description: Created }
+        '201':
+          description: Created invoice resource
+        '409':
+          description: Idempotency conflict
+  /invoices/{id}:
+    get:
+      summary: Retrieve invoice
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Invoice resource }
+        '404': { description: Stripe-style error object }
+
   /purchase_orders:
-    get: { summary: List purchase orders, responses: { '200': { description: OK } } }
-    post: { summary: Create purchase order, responses: { '201': { description: Created } } }
+    get:
+      summary: List purchase orders
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200': { description: Stripe-style list response }
+    post:
+      summary: Create purchase order
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created purchase order resource }
+  /purchase_orders/{id}:
+    get:
+      summary: Retrieve purchase order
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Purchase order resource }
+
   /sales_orders:
-    get: { summary: List sales orders, responses: { '200': { description: OK } } }
-    post: { summary: Create sales order, responses: { '201': { description: Created } } }
+    get:
+      summary: List sales orders
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200': { description: Stripe-style list response }
+    post:
+      summary: Create sales order
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created sales order resource }
+  /sales_orders/{id}:
+    get:
+      summary: Retrieve sales order
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Sales order resource }
+
   /attendance_records:
-    get: { summary: List attendance records, responses: { '200': { description: OK } } }
-    post: { summary: Create attendance record, responses: { '201': { description: Created } } }
-  /ai/threads:
-    post: { summary: Create AI thread, responses: { '201': { description: Created } } }
+    get:
+      summary: List attendance records
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200': { description: Stripe-style list response }
+    post:
+      summary: Create attendance record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created attendance record resource }
+  /attendance_records/{id}:
+    get:
+      summary: Retrieve attendance record
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Attendance record resource }
+
+  /approvals:
+    get: { summary: List approvals, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create approval
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created approval resource }
+  /approvals/{id}:
+    get:
+      summary: Retrieve approval
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Approval resource }
+
+  /api_keys:
+    get: { summary: List API keys, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create API key
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created API key resource }
+  /api_keys/{id}:
+    get:
+      summary: Retrieve API key
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: API key resource }
+
+  /webhook_endpoints:
+    get: { summary: List webhook endpoints, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create webhook endpoint
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created webhook endpoint resource }
+  /webhook_endpoints/{id}:
+    get:
+      summary: Retrieve webhook endpoint
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Webhook endpoint resource }
+
+  /audit_logs:
+    get:
+      summary: List append-only audit logs
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+        - { name: action, in: query, schema: { type: string }, required: false }
+        - { name: target_object, in: query, schema: { type: string }, required: false }
+        - { name: actor_id, in: query, schema: { type: string }, required: false }
+      responses:
+        '200': { description: Stripe-style list response }
+  /audit_logs/{id}:
+    get:
+      summary: Retrieve audit log
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Audit log resource }
+
+  /events:
+    get: { summary: List events, responses: { '200': { description: Stripe-style list response } } }
+
+  /automation_jobs:
+    get: { summary: List automation jobs, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create automation job
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created automation job resource }
+  /automation_jobs/{id}:
+    get:
+      summary: Retrieve automation job
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Automation job resource }
+  /automation_jobs/{id}/preview:
+    post:
+      summary: Preview automation job
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Previewed automation job }
+  /automation_jobs/{id}/approve:
+    post:
+      summary: Approve automation job
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Approved automation job }
+        '409': { description: Confirmation required }
+  /automation_jobs/{id}/run:
+    post:
+      summary: Run automation job
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Running automation job or dry-run plan }
+        '409': { description: Approval or final-submit confirmation required }
+  /automation_jobs/{id}/cancel:
+    post:
+      summary: Cancel automation job
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Cancelled automation job }
+
+  /document_generations:
+    get: { summary: List document generations, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create document generation draft
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created document generation draft }
+  /email_generations:
+    get: { summary: List email generations, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create email generation draft
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created email generation draft }
+  /recurring_rules:
+    get: { summary: List recurring rules, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create recurring rule
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created recurring rule resource }
+  /rpa_runs:
+    get: { summary: List RPA runs, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create RPA dry-run
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created RPA run resource }
+  /accounting_exports:
+    get: { summary: List accounting export previews, responses: { '200': { description: Stripe-style list response } } }
+    post:
+      summary: Create approval-required accounting export preview
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { description: Created accounting export preview resource }
+
 components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      schema: { type: string, maxLength: 255 }
+      description: Required by clients for safe retry of POST create/action requests.
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+    StartingAfter:
+      name: starting_after
+      in: query
+      schema: { type: string }
+    EndingBefore:
+      name: ending_before
+      in: query
+      schema: { type: string }
+    Status:
+      name: status
+      in: query
+      schema: { type: string }
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Resource:
+      type: object
+      required: [id, object, created, updated, metadata]
+      properties:
+        id: { type: string }
+        object: { type: string }
+        created: { type: integer }
+        updated: { type: integer }
+        metadata: { type: object, additionalProperties: true }
+    List:
+      type: object
+      required: [object, url, has_more, data]
+      properties:
+        object: { type: string, enum: [list] }
+        url: { type: string }
+        has_more: { type: boolean }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Resource' }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [type, message]
+          properties:
+            type: { type: string }
+            message: { type: string }
+            code: { type: string }
+            param: { type: string }
   securitySchemes:
     bearerAuth:
       type: http
